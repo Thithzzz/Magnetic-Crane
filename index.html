@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Magnetic Crane — Industrial Physics Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Industrial HUD -->
+    <header class="hud-bar" aria-label="Game HUD">
+      <div class="hud-group hud-identity">
+        <div class="hud-badge">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value">1 / 2</span>
+        </div>
+        <div class="hud-objective-box">
+          <span class="hud-label">OBJECTIVE</span>
+          <span id="hud-objective" class="hud-objective-text">Deliver cargo to matching bay</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-telemetry">
+        <div class="hud-badge">
+          <span class="hud-label">DELIVERED</span>
+          <div class="hud-progress-wrap">
+            <span id="hud-progress" class="hud-value">0 / 1</span>
+            <div id="hud-pips" class="cargo-pips" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="hud-badge">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value timer-value">01:05</span>
+        </div>
+
+        <button id="hud-mode-btn" type="button" class="mode-pill mode-attract" title="Switch Magnet Mode (Space)">
+          <span class="mode-dot"></span>
+          <span class="mode-text-wrap">
+            <span class="hud-label">MAGNET [SPACE]</span>
+            <span id="hud-mode-text" class="hud-value">ATTRACT</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-sound" type="button" class="ctrl-btn" title="Toggle Sound Effects" aria-label="Toggle Sound">
+          SFX: ON
+        </button>
+        <button id="btn-touch-toggle" type="button" class="ctrl-btn" title="Toggle On-Screen Controls" aria-label="Toggle Touch Controls">
+          PAD
+        </button>
+        <button id="btn-pause" type="button" class="ctrl-btn" title="Pause / Resume (P)" aria-label="Pause Game">
+          PAUSE
+        </button>
+        <button id="btn-restart" type="button" class="ctrl-btn ctrl-btn-warn" title="Restart Level (R)" aria-label="Restart Level">
+          RESTART
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Playfield Stage -->
+    <main class="stage-container">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Magnetic Crane Game Canvas"></canvas>
+
+        <!-- Title Screen Overlay -->
+        <section id="overlay-title" class="overlay overlay-visible" aria-labelledby="title-heading">
+          <div class="panel panel-wide">
+            <div class="panel-stripe"></div>
+            <p class="eyebrow">SECTOR LOGISTICS // PHYSICS PUZZLE</p>
+            <h1 id="title-heading" class="game-title">MAGNETIC CRANE</h1>
+            <p class="subtitle">
+              Steer the overhead gantry magnet to haul heavy cargo pods around industrial barriers
+              and moving hazards into their matching target bays.
+            </p>
+
+            <div class="guide-grid">
+              <div class="guide-card">
+                <span class="key-cap">WASD</span> / <span class="key-cap">ARROWS</span>
+                <p>Steer overhead crane</p>
+              </div>
+              <div class="guide-card">
+                <span class="key-cap">SPACE</span>
+                <p>Switch <strong class="txt-cyan">ATTRACT</strong> / <strong class="txt-amber">REPEL</strong></p>
+              </div>
+              <div class="guide-card">
+                <span class="key-cap">P</span> / <span class="key-cap">R</span>
+                <p>Pause or Restart level</p>
+              </div>
+            </div>
+
+            <div class="panel-actions">
+              <button id="btn-start-game" type="button" class="primary-btn">
+                START SHIFT
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Objective Briefing Overlay -->
+        <section id="overlay-objective" class="overlay" aria-labelledby="obj-heading">
+          <div class="panel">
+            <div class="panel-stripe"></div>
+            <p id="obj-sector" class="eyebrow">SECTOR 01</p>
+            <h2 id="obj-heading" class="panel-title">LOADING BAY</h2>
+            <p id="obj-description" class="panel-body">
+              Guide Cargo A into Target Bay A.
+            </p>
+            <div id="obj-meta" class="meta-row"></div>
+            <div class="panel-actions">
+              <button id="btn-begin-level" type="button" class="primary-btn">
+                DEPLOY CRANE
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section id="overlay-pause" class="overlay" aria-labelledby="pause-heading">
+          <div class="panel">
+            <div class="panel-stripe"></div>
+            <p class="eyebrow">OPERATIONS HALTED</p>
+            <h2 id="pause-heading" class="panel-title">PAUSED</h2>
+            <p class="panel-body">Gantry motors locked. Resume when ready.</p>
+            <div class="panel-actions">
+              <button id="btn-resume" type="button" class="primary-btn">RESUME</button>
+              <button id="btn-pause-restart" type="button" class="secondary-btn">RESTART LEVEL</button>
+              <button id="btn-pause-title" type="button" class="secondary-btn">TITLE SCREEN</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Complete Overlay -->
+        <section id="overlay-level-complete" class="overlay" aria-labelledby="lvl-complete-heading">
+          <div class="panel">
+            <div class="panel-stripe panel-stripe-success"></div>
+            <p class="eyebrow txt-success">BAY SECURED</p>
+            <h2 id="lvl-complete-heading" class="panel-title">LEVEL COMPLETE</h2>
+            <p id="lvl-complete-stats" class="panel-body">All cargo delivered safely.</p>
+            <div class="panel-actions">
+              <button id="btn-next-level" type="button" class="primary-btn">
+                ADVANCE TO LEVEL 2
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Win Screen Overlay -->
+        <section id="overlay-win" class="overlay" aria-labelledby="win-heading">
+          <div class="panel">
+            <div class="panel-stripe panel-stripe-success"></div>
+            <p class="eyebrow txt-success">ALL SECTORS CLEARED</p>
+            <h2 id="win-heading" class="panel-title">SHIFT COMPLETE!</h2>
+            <p id="win-stats" class="panel-body">
+              Every cargo pod reached its bay intact. Master crane operator!
+            </p>
+            <div class="panel-actions">
+              <button id="btn-play-again" type="button" class="primary-btn">PLAY AGAIN</button>
+              <button id="btn-win-title" type="button" class="secondary-btn">TITLE SCREEN</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Failure Screen Overlay -->
+        <section id="overlay-fail" class="overlay" aria-labelledby="fail-heading">
+          <div class="panel">
+            <div class="panel-stripe panel-stripe-danger"></div>
+            <p id="fail-reason-tag" class="eyebrow txt-danger">INCIDENT REPORT</p>
+            <h2 id="fail-heading" class="panel-title">SHIFT FAILED</h2>
+            <p id="fail-reason" class="panel-body">Cargo was destroyed before delivery.</p>
+            <div class="panel-actions">
+              <button id="btn-fail-restart" type="button" class="primary-btn">RESTART LEVEL</button>
+              <button id="btn-fail-title" type="button" class="secondary-btn">TITLE SCREEN</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Touch / On-Screen Controls -->
+    <footer id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+      <div class="dpad" aria-label="Directional Pad">
+        <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Move Up">&#9650;</button>
+        <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Move Left">&#9664;</button>
+        <div class="dpad-center" aria-hidden="true"></div>
+        <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Move Right">&#9654;</button>
+        <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move Down">&#9660;</button>
+      </div>
+
+      <div class="touch-right">
+        <button id="touch-magnet-btn" type="button" class="touch-magnet-btn mode-attract">
+          <span class="touch-magnet-sub">MAGNET MODE</span>
+          <span id="touch-magnet-label" class="touch-magnet-main">ATTRACT</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
